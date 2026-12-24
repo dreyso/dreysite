@@ -40,12 +40,16 @@ function Banner({ sections, sectionIds}) {
     const banner = bannerRef.current;
     let ongoingTouch = false;
     let lastScrollTop = 0;
+    let frame = null;
 
     const handleScroll = () => {
-      if (ongoingTouch) return;
-      const scrollTop = window.scrollY || document.documentElement.scrollTop;
-      banner.style.top = scrollTop > lastScrollTop ? `-${banner.offsetHeight}px` : `0`;
-      lastScrollTop = scrollTop;
+      if (ongoingTouch || frame !== null) return;
+      frame = window.requestAnimationFrame(() => {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        banner.classList.toggle("banner-hidden", scrollTop > lastScrollTop);
+        lastScrollTop = scrollTop;
+        frame = null;
+      });
     };
 
     const handleTouchStart = () => {
@@ -56,12 +60,13 @@ function Banner({ sections, sectionIds}) {
       ongoingTouch = false;
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     document.addEventListener("touchstart", handleTouchStart);
     document.addEventListener("touchend", handleTouchEnd);
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
+      if (frame !== null) window.cancelAnimationFrame(frame);
       document.removeEventListener("touchstart", handleTouchStart);
       document.removeEventListener("touchend", handleTouchEnd);
     };
